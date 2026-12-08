@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recording State (Mobile) — Harmony Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c59dcbc1ffd8152a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'record-red': '#DC2626',
+        'record-red-container': '#FEE2E2',
+        'on-record-red': '#FFFFFF',
+        'track-soprano': '#7C3AED',
+        'track-soprano-container': '#F3E8FF',
+        'on-track-soprano': '#E9E2F5',
+        'track-alto': '#2563EB',
+        'track-alto-container': '#DBEAFE',
+        'on-track-alto': '#EDEFF8',
+        'track-tenor': '#0D9488',
+        'track-tenor-container': '#CCFBF1',
+        'on-track-tenor': '#062120',
+        'track-bass': '#EA580C',
+        'track-bass-container': '#FFEDD5',
+        'on-track-bass': '#3D1507',
+        'track-harmony': '#4F46E5',
+        'track-harmony-container': '#E0E7FF',
+        'on-track-harmony': '#DAD8EE',
+        'success': '#16A34A',
+        'success-container': '#DCFCE7',
+        'warning': '#D97706',
+        'warning-container': '#FEF3C7',
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#EEEFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBE1FF',
+        'light-on-secondary-container': '#182D63',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCD',
+        'light-on-tertiary-container': '#360F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F3FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E7E7F3',
+        'light-surface-container-highest': '#E1E2ED',
+        'light-on-surface': '#191B23',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'dark-primary': '#B4C5FF',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#EEEFFF',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#33467E',
+        'dark-on-secondary-container': '#DBE1FF',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#7D2D00',
+        'dark-on-tertiary-container': '#FFDBCD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E1E2ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#191B23',
+        'dark-surface-container': '#1D1F27',
+        'dark-surface-container-high': '#282A32',
+        'dark-surface-container-highest': '#32343D',
+        'dark-on-surface': '#E1E2ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C3C6D7',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E1E2ED',
+        'dark-inverse-on-surface': '#2E3039',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col justify-between">
+    <!-- Mobile Top Bar (Recording) -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-[18px]">graphic_eq</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-body text-title-md text-light-on-surface leading-tight" data-design-text-token="title-md">Amazing Grace</span>
+            <span class="inline-flex items-center gap-1 font-body text-label-sm text-record-red" data-design-text-token="label-sm">
+              <span class="w-2 h-2 rounded-full bg-record-red"></span>
+              Recording Tenor
+            </span>
+          </div>
+        </div>
+        <span class="font-mono text-mono-lg text-record-red tabular-nums" data-design-text-token="mono-lg">00:24</span>
+      </div>
+    </header>
+
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md pb-28">
+      <!-- Headphone Monitoring Notice -->
+      <div class="rounded-md border border-record-red/40 bg-record-red-container/60 p-gutter-md flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px] text-record-red">headphones</span>
+        <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Playing Soprano &amp; Alto in headphones · 120 BPM</span>
+      </div>
+
+      <!-- Active Recording Track: TENOR -->
+      <article class="rounded-md border-2 border-record-red bg-record-red-container/20 p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full bg-track-tenor"></span>
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">TENOR</span>
+          </div>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-record-red text-on-record-red font-body text-label-sm" data-design-text-token="label-sm">REC · 00:24</span>
+        </div>
+
+        <!-- Live Waveform -->
+        <div class="w-full h-24 rounded border border-record-red/40 bg-light-surface-container-lowest px-gutter-sm flex items-center relative overflow-hidden">
+          <div class="absolute top-0 bottom-0 left-[62%] w-0.5 bg-record-red z-10"></div>
+          <div class="w-[62%] h-16 flex items-center">
+            <svg viewBox="0 0 240 56" class="w-full h-14 text-record-red" preserveAspectRatio="none">
+              <g fill="currentColor" opacity="0.9">
+                <rect x="4" y="22" width="4" height="12" rx="2"></rect><rect x="12" y="14" width="4" height="28" rx="2"></rect><rect x="20" y="8" width="4" height="40" rx="2"></rect><rect x="28" y="14" width="4" height="28" rx="2"></rect><rect x="36" y="20" width="4" height="16" rx="2"></rect>
+                <rect x="52" y="16" width="4" height="24" rx="2"></rect><rect x="60" y="8" width="4" height="40" rx="2"></rect><rect x="68" y="4" width="4" height="48" rx="2"></rect><rect x="76" y="12" width="4" height="32" rx="2"></rect><rect x="84" y="18" width="4" height="20" rx="2"></rect>
+                <rect x="108" y="14" width="4" height="28" rx="2"></rect><rect x="116" y="8" width="4" height="40" rx="2"></rect><rect x="124" y="12" width="4" height="32" rx="2"></rect><rect x="132" y="20" width="4" height="16" rx="2"></rect>
+                <rect x="156" y="12" width="4" height="32" rx="2"></rect><rect x="164" y="6" width="4" height="44" rx="2"></rect><rect x="172" y="10" width="4" height="36" rx="2"></rect><rect x="180" y="16" width="4" height="24" rx="2"></rect>
+                <rect x="204" y="10" width="4" height="36" rx="2"></rect><rect x="212" y="6" width="4" height="44" rx="2"></rect><rect x="220" y="14" width="4" height="28" rx="2"></rect><rect x="228" y="20" width="4" height="16" rx="2"></rect>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs flex-1">
+            <span class="material-symbols-outlined text-[18px] text-record-red">mic</span>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <div class="w-3/4 h-full bg-record-red rounded-full"></div>
+            </div>
+          </div>
+          <span class="font-body text-body-sm text-light-on-error-container" data-design-text-token="body-sm">Input active</span>
+        </div>
+      </article>
+
+      <!-- Backing Track: SOPRANO (Playing) -->
+      <article class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-3 h-3 rounded-full bg-track-soprano"></span>
+          <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">SOPRANO</span>
+        </div>
+        <span class="px-gutter-sm py-0.5 rounded-full bg-track-soprano-container text-track-soprano font-body text-label-sm" data-design-text-token="label-sm">Playing</span>
+      </article>
+
+      <!-- Backing Track: ALTO (Playing) -->
+      <article class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-3 h-3 rounded-full bg-track-alto"></span>
+          <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">ALTO</span>
+        </div>
+        <span class="px-gutter-sm py-0.5 rounded-full bg-track-alto-container text-light-on-surface font-body text-label-sm" data-design-text-token="label-sm">Playing</span>
+      </article>
+    </main>
+
+    <!-- Sticky Stop Recording Bar -->
+    <footer class="sticky bottom-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg py-gutter-md">
+      <a href="../main-studio-mobile/MainStudioMobile.html" class="w-full h-12 rounded-full bg-record-red text-on-record-red flex items-center justify-center gap-gutter-sm shadow-sm">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">stop</span>
+        <span class="font-body text-label-lg" data-design-text-token="label-lg">Stop Recording (00:24)</span>
+      </a>
+    </footer>
+  </div>
+
+
+</body></html>

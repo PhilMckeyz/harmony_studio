@@ -1,0 +1,412 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recording State — Harmony Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c59dcbc1ffd8152a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'record-red': '#DC2626',
+        'record-red-container': '#FEE2E2',
+        'on-record-red': '#FFFFFF',
+        'track-soprano': '#7C3AED',
+        'track-soprano-container': '#F3E8FF',
+        'on-track-soprano': '#E9E2F5',
+        'track-alto': '#2563EB',
+        'track-alto-container': '#DBEAFE',
+        'on-track-alto': '#EDEFF8',
+        'track-tenor': '#0D9488',
+        'track-tenor-container': '#CCFBF1',
+        'on-track-tenor': '#062120',
+        'track-bass': '#EA580C',
+        'track-bass-container': '#FFEDD5',
+        'on-track-bass': '#3D1507',
+        'track-harmony': '#4F46E5',
+        'track-harmony-container': '#E0E7FF',
+        'on-track-harmony': '#DAD8EE',
+        'success': '#16A34A',
+        'success-container': '#DCFCE7',
+        'warning': '#D97706',
+        'warning-container': '#FEF3C7',
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#EEEFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBE1FF',
+        'light-on-secondary-container': '#182D63',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCD',
+        'light-on-tertiary-container': '#360F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF8FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF8FF',
+        'light-surface-dim': '#D9D9E5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F3FE',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E7E7F3',
+        'light-surface-container-highest': '#E1E2ED',
+        'light-on-surface': '#191B23',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'dark-primary': '#B4C5FF',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#EEEFFF',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#33467E',
+        'dark-on-secondary-container': '#DBE1FF',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#7D2D00',
+        'dark-on-tertiary-container': '#FFDBCD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11131B',
+        'dark-on-background': '#E1E2ED',
+        'dark-surface': '#11131B',
+        'dark-surface-dim': '#11131B',
+        'dark-surface-bright': '#373942',
+        'dark-surface-container-lowest': '#0C0E16',
+        'dark-surface-container-low': '#191B23',
+        'dark-surface-container': '#1D1F27',
+        'dark-surface-container-high': '#282A32',
+        'dark-surface-container-highest': '#32343D',
+        'dark-on-surface': '#E1E2ED',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C3C6D7',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#E1E2ED',
+        'dark-inverse-on-surface': '#2E3039',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col justify-between">
+    <!-- Top Navigation (identical shell) -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../project-library-desktop/ProjectLibraryDesktop.html" class="flex items-center gap-gutter-sm text-light-on-surface hover:opacity-80">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-[20px]">graphic_eq</span>
+            </span>
+            <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Harmony Studio</span>
+          </a>
+          <span class="text-light-outline-variant">/</span>
+          <div class="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded">
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Amazing Grace (SATB)</span>
+            <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant">edit</span>
+          </div>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-record-red-container text-light-on-error-container shrink-0">
+            <span class="w-2 h-2 rounded-full bg-record-red"></span>
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">Recording Tenor</span>
+          </span>
+        </div>
+
+        <nav class="flex items-center gap-gutter-sm" aria-label="Studio navigation">
+          <a href="../project-library-desktop/ProjectLibraryDesktop.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_open</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Projects</span>
+          </a>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Studio settings" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]">settings</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1360px] w-full mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-lg pb-32">
+      <!-- Active Recording Status Banner -->
+      <section aria-label="Active recording status" class="rounded-md border border-record-red/40 bg-record-red-container/60 px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-record-red text-on-record-red">
+            <span class="material-symbols-outlined text-[20px]">mic</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">Recording TENOR · Live Take</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Playing Soprano &amp; Alto in your headphones · Metronome active (120 BPM)</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-record-red"></span>
+            <span class="font-mono text-mono-lg text-light-on-error-container tabular-nums" data-design-text-token="mono-lg">00:24</span>
+          </div>
+          <a href="../main-studio-desktop/MainStudioDesktop.html" class="shrink-0 inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-record-red text-on-record-red hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;">stop</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Stop Recording</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Multitrack Timeline -->
+      <section aria-label="Multitrack workspace" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden flex flex-col">
+        <!-- Timeline Ruler -->
+        <div class="grid grid-cols-[296px_1fr] border-b border-light-outline-variant bg-light-surface-container-low">
+          <div class="px-gutter-lg py-gutter-sm border-r border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-label-sm text-light-on-surface-variant uppercase" data-design-text-token="label-sm">Vocal Parts (3)</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4/4 · 120</span>
+          </div>
+          <div class="relative px-gutter-lg py-gutter-sm flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+            <span>1</span>
+            <span>5</span>
+            <span>9</span>
+            <span>13</span>
+            <span>17</span>
+            <span>21</span>
+            <span>25</span>
+            <span>29</span>
+            <!-- Live Red Playhead -->
+            <div class="absolute top-0 bottom-0 left-[52%] w-0.5 bg-record-red z-10">
+              <div class="w-2.5 h-2.5 -ml-1 rounded-full bg-record-red"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track 1: SOPRANO (Playing in headphones) -->
+        <div class="grid grid-cols-[296px_1fr] border-b border-light-outline-variant">
+          <div class="p-gutter-lg border-r border-light-outline-variant flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-full bg-track-soprano shrink-0"></span>
+                <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">SOPRANO</span>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-track-soprano-container text-track-soprano font-body text-label-sm" data-design-text-token="label-sm">Playing</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" aria-label="Record Soprano" class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;">fiber_manual_record</span>
+                </button>
+                <button type="button" aria-label="Mute Soprano" class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg" data-design-text-token="label-lg">M</button>
+                <button type="button" aria-label="Solo Soprano" class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg" data-design-text-token="label-lg">S</button>
+              </div>
+              <input type="range" min="0" max="100" value="85" aria-label="Soprano volume" class="w-24 h-1.5 rounded-full bg-light-surface-container-highest accent-track-soprano">
+            </div>
+          </div>
+
+          <div class="relative p-gutter-md flex items-center bg-light-surface-container-lowest">
+            <div class="absolute top-0 bottom-0 left-[52%] w-0.5 bg-record-red/70 z-10 pointer-events-none"></div>
+            <div class="w-full h-20 rounded bg-track-soprano-container/50 border border-track-soprano/20 px-gutter-md flex items-center overflow-hidden">
+              <svg viewBox="0 0 800 64" class="w-full h-14 text-track-soprano" preserveAspectRatio="none">
+                <g fill="currentColor" opacity="0.85">
+                  <rect x="4" y="26" width="4" height="12" rx="2"></rect><rect x="12" y="20" width="4" height="24" rx="2"></rect><rect x="20" y="14" width="4" height="36" rx="2"></rect><rect x="28" y="8" width="4" height="48" rx="2"></rect><rect x="36" y="12" width="4" height="40" rx="2"></rect><rect x="44" y="18" width="4" height="28" rx="2"></rect><rect x="52" y="24" width="4" height="16" rx="2"></rect>
+                  <rect x="76" y="22" width="4" height="20" rx="2"></rect><rect x="84" y="12" width="4" height="40" rx="2"></rect><rect x="92" y="6" width="4" height="52" rx="2"></rect><rect x="100" y="10" width="4" height="44" rx="2"></rect><rect x="108" y="16" width="4" height="32" rx="2"></rect><rect x="116" y="10" width="4" height="44" rx="2"></rect><rect x="124" y="18" width="4" height="28" rx="2"></rect>
+                  <rect x="156" y="16" width="4" height="32" rx="2"></rect><rect x="164" y="8" width="4" height="48" rx="2"></rect><rect x="172" y="4" width="4" height="56" rx="2"></rect><rect x="180" y="10" width="4" height="44" rx="2"></rect><rect x="188" y="16" width="4" height="32" rx="2"></rect><rect x="196" y="22" width="4" height="20" rx="2"></rect>
+                  <rect x="228" y="14" width="4" height="36" rx="2"></rect><rect x="236" y="8" width="4" height="48" rx="2"></rect><rect x="244" y="12" width="4" height="40" rx="2"></rect><rect x="252" y="18" width="4" height="28" rx="2"></rect><rect x="268" y="14" width="4" height="36" rx="2"></rect><rect x="276" y="10" width="4" height="44" rx="2"></rect>
+                  <rect x="300" y="8" width="4" height="48" rx="2"></rect><rect x="308" y="6" width="4" height="52" rx="2"></rect><rect x="316" y="14" width="4" height="36" rx="2"></rect><rect x="324" y="22" width="4" height="20" rx="2"></rect>
+                  <rect x="364" y="12" width="4" height="40" rx="2"></rect><rect x="372" y="8" width="4" height="48" rx="2"></rect><rect x="380" y="14" width="4" height="36" rx="2"></rect><rect x="396" y="10" width="4" height="44" rx="2"></rect><rect x="404" y="16" width="4" height="32" rx="2"></rect>
+                  <rect x="436" y="10" width="4" height="44" rx="2"></rect><rect x="444" y="6" width="4" height="52" rx="2"></rect><rect x="452" y="12" width="4" height="40" rx="2"></rect><rect x="460" y="18" width="4" height="28" rx="2"></rect>
+                  <rect x="500" y="10" width="4" height="44" rx="2"></rect><rect x="508" y="6" width="4" height="52" rx="2"></rect><rect x="516" y="14" width="4" height="36" rx="2"></rect><rect x="524" y="20" width="4" height="24" rx="2"></rect>
+                  <rect x="564" y="12" width="4" height="40" rx="2"></rect><rect x="572" y="8" width="4" height="48" rx="2"></rect><rect x="580" y="14" width="4" height="36" rx="2"></rect><rect x="588" y="22" width="4" height="20" rx="2"></rect>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track 2: ALTO (Playing in headphones) -->
+        <div class="grid grid-cols-[296px_1fr] border-b border-light-outline-variant">
+          <div class="p-gutter-lg border-r border-light-outline-variant flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-full bg-track-alto shrink-0"></span>
+                <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">ALTO</span>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-track-alto-container text-light-on-surface font-body text-label-sm" data-design-text-token="label-sm">Playing</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" aria-label="Record Alto" class="w-9 h-9 rounded-full bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;">fiber_manual_record</span>
+                </button>
+                <button type="button" aria-label="Mute Alto" class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg" data-design-text-token="label-lg">M</button>
+                <button type="button" aria-label="Solo Alto" class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg" data-design-text-token="label-lg">S</button>
+              </div>
+              <input type="range" min="0" max="100" value="78" aria-label="Alto volume" class="w-24 h-1.5 rounded-full bg-light-surface-container-highest accent-track-alto">
+            </div>
+          </div>
+
+          <div class="relative p-gutter-md flex items-center bg-light-surface-container-lowest">
+            <div class="absolute top-0 bottom-0 left-[52%] w-0.5 bg-record-red/70 z-10 pointer-events-none"></div>
+            <div class="w-full h-20 rounded bg-track-alto-container/50 border border-track-alto/20 px-gutter-md flex items-center overflow-hidden">
+              <svg viewBox="0 0 800 64" class="w-full h-14 text-track-alto" preserveAspectRatio="none">
+                <g fill="currentColor" opacity="0.85">
+                  <rect x="8" y="24" width="4" height="16" rx="2"></rect><rect x="16" y="18" width="4" height="28" rx="2"></rect><rect x="24" y="14" width="4" height="36" rx="2"></rect><rect x="32" y="20" width="4" height="24" rx="2"></rect><rect x="40" y="12" width="4" height="40" rx="2"></rect><rect x="48" y="16" width="4" height="32" rx="2"></rect>
+                  <rect x="88" y="14" width="4" height="36" rx="2"></rect><rect x="96" y="10" width="4" height="44" rx="2"></rect><rect x="104" y="16" width="4" height="32" rx="2"></rect><rect x="112" y="12" width="4" height="40" rx="2"></rect><rect x="120" y="20" width="4" height="24" rx="2"></rect>
+                  <rect x="160" y="14" width="4" height="36" rx="2"></rect><rect x="168" y="8" width="4" height="48" rx="2"></rect><rect x="176" y="12" width="4" height="40" rx="2"></rect><rect x="184" y="18" width="4" height="28" rx="2"></rect>
+                  <rect x="232" y="10" width="4" height="44" rx="2"></rect><rect x="240" y="14" width="4" height="36" rx="2"></rect><rect x="248" y="20" width="4" height="24" rx="2"></rect><rect x="256" y="12" width="4" height="40" rx="2"></rect><rect x="264" y="16" width="4" height="32" rx="2"></rect>
+                  <rect x="304" y="10" width="4" height="44" rx="2"></rect><rect x="312" y="14" width="4" height="36" rx="2"></rect><rect x="320" y="22" width="4" height="20" rx="2"></rect>
+                  <rect x="368" y="12" width="4" height="40" rx="2"></rect><rect x="376" y="8" width="4" height="48" rx="2"></rect><rect x="384" y="16" width="4" height="32" rx="2"></rect><rect x="392" y="12" width="4" height="40" rx="2"></rect><rect x="400" y="18" width="4" height="28" rx="2"></rect>
+                  <rect x="440" y="10" width="4" height="44" rx="2"></rect><rect x="448" y="14" width="4" height="36" rx="2"></rect><rect x="456" y="20" width="4" height="24" rx="2"></rect>
+                  <rect x="504" y="10" width="4" height="44" rx="2"></rect><rect x="512" y="14" width="4" height="36" rx="2"></rect><rect x="520" y="22" width="4" height="20" rx="2"></rect>
+                  <rect x="568" y="12" width="4" height="40" rx="2"></rect><rect x="576" y="16" width="4" height="32" rx="2"></rect><rect x="584" y="24" width="4" height="16" rx="2"></rect>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Track 3: TENOR (ACTIVELY RECORDING) -->
+        <div class="grid grid-cols-[296px_1fr] bg-record-red-container/25 border-b border-record-red/30">
+          <div class="p-gutter-lg border-r border-record-red/30 flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-3 h-3 rounded-full bg-track-tenor shrink-0"></span>
+                <span class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">TENOR</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-record-red text-on-record-red font-body text-label-sm" data-design-text-token="label-sm">
+                REC · 00:24
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <a href="../main-studio-desktop/MainStudioDesktop.html" aria-label="Stop recording Tenor" class="w-9 h-9 rounded-full bg-record-red text-on-record-red inline-flex items-center justify-center ring-4 ring-record-red-container">
+                  <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;">stop</span>
+                </a>
+                <button type="button" aria-label="Mute Tenor" disabled class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-body text-label-lg" data-design-text-token="label-lg">M</button>
+                <button type="button" aria-label="Solo Tenor" disabled class="w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-body text-label-lg" data-design-text-token="label-lg">S</button>
+              </div>
+              <div class="flex items-center gap-gutter-xs flex-1 max-w-[110px]">
+                <span class="material-symbols-outlined text-[16px] text-record-red">mic</span>
+                <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+                  <div class="w-3/4 h-full bg-record-red rounded-full"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Waveform up to 52% playhead -->
+          <div class="relative p-gutter-md flex items-center bg-record-red-container/15">
+            <div class="absolute top-0 bottom-0 left-[52%] w-0.5 bg-record-red z-10 pointer-events-none"></div>
+            <div class="w-full h-20 rounded border border-record-red/40 bg-light-surface-container-lowest px-gutter-md flex items-center overflow-hidden">
+              <div class="w-[52%] h-14 flex items-center">
+                <svg viewBox="0 0 420 64" class="w-full h-14 text-record-red" preserveAspectRatio="none" aria-label="Live Tenor recording waveform">
+                  <g fill="currentColor" opacity="0.9">
+                    <rect x="4" y="24" width="4" height="16" rx="2"></rect><rect x="12" y="18" width="4" height="28" rx="2"></rect><rect x="20" y="12" width="4" height="40" rx="2"></rect><rect x="28" y="16" width="4" height="32" rx="2"></rect><rect x="36" y="22" width="4" height="20" rx="2"></rect><rect x="44" y="14" width="4" height="36" rx="2"></rect><rect x="52" y="8" width="4" height="48" rx="2"></rect><rect x="60" y="14" width="4" height="36" rx="2"></rect>
+                    <rect x="84" y="20" width="4" height="24" rx="2"></rect><rect x="92" y="10" width="4" height="44" rx="2"></rect><rect x="100" y="6" width="4" height="52" rx="2"></rect><rect x="108" y="12" width="4" height="40" rx="2"></rect><rect x="116" y="18" width="4" height="28" rx="2"></rect><rect x="124" y="24" width="4" height="16" rx="2"></rect>
+                    <rect x="156" y="16" width="4" height="32" rx="2"></rect><rect x="164" y="10" width="4" height="44" rx="2"></rect><rect x="172" y="8" width="4" height="48" rx="2"></rect><rect x="180" y="14" width="4" height="36" rx="2"></rect><rect x="188" y="20" width="4" height="24" rx="2"></rect>
+                    <rect x="220" y="18" width="4" height="28" rx="2"></rect><rect x="228" y="10" width="4" height="44" rx="2"></rect><rect x="236" y="6" width="4" height="52" rx="2"></rect><rect x="244" y="12" width="4" height="40" rx="2"></rect><rect x="252" y="18" width="4" height="28" rx="2"></rect><rect x="260" y="14" width="4" height="36" rx="2"></rect>
+                    <rect x="292" y="16" width="4" height="32" rx="2"></rect><rect x="300" y="8" width="4" height="48" rx="2"></rect><rect x="308" y="12" width="4" height="40" rx="2"></rect><rect x="316" y="18" width="4" height="28" rx="2"></rect>
+                    <rect x="356" y="14" width="4" height="36" rx="2"></rect><rect x="364" y="8" width="4" height="48" rx="2"></rect><rect x="372" y="4" width="4" height="56" rx="2"></rect><rect x="380" y="10" width="4" height="44" rx="2"></rect><rect x="388" y="16" width="4" height="32" rx="2"></rect><rect x="396" y="12" width="4" height="40" rx="2"></rect><rect x="404" y="20" width="4" height="24" rx="2"></rect>
+                  </g>
+                </svg>
+              </div>
+              <div class="w-[48%] h-full flex items-center pl-gutter-md">
+                <span class="font-body text-body-sm text-record-red" data-design-text-token="body-sm">Recording live audio...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Master Transport Bar (Recording Mode) -->
+    <footer class="sticky bottom-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-page-margin h-20 flex items-center justify-between gap-gutter-xl">
+        <div class="flex items-center gap-gutter-md min-w-[180px]">
+          <span class="font-mono text-mono-lg text-record-red tabular-nums" data-design-text-token="mono-lg">00:24</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">/ 01:48</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <a href="../main-studio-desktop/MainStudioDesktop.html" class="h-12 px-gutter-xl rounded-full bg-record-red text-on-record-red hover:opacity-90 inline-flex items-center gap-gutter-sm shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">stop</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Stop &amp; Listen Back</span>
+          </a>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm min-w-[200px] justify-end">
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Monitor</span>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant">headphones</span>
+          <input type="range" min="0" max="100" value="90" aria-label="Monitor volume" class="w-28 h-1.5 rounded-full bg-light-surface-container-highest accent-light-primary">
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

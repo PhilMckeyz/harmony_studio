@@ -1,0 +1,107 @@
+Build a production-ready, responsive web application called Harmony Studio using React and TypeScript.
+Harmony Studio is a lightweight multitrack vocal recording application designed for choir members, worship teams, and vocal groups.
+The application allows users to record individual vocal harmony parts (Soprano, Alto, Tenor, Bass, and additional custom parts), listen to recordings independently, and play multiple recordings together in perfect synchronization.
+Core functionality
+
+
+Multitrack Recording
+
+
+Allow users to record audio independently on each vocal track.
+
+Use the browser's MediaRecorder API to capture microphone audio.
+
+Allow users to record additional tracks while listening to previously recorded tracks (overdubbing).
+
+Display an audio waveform for every recorded track.
+
+
+Multitrack Playback
+
+
+Use the Web Audio API to manage audio playback and synchronization.
+
+Allow users to play all tracks together.
+
+Include independent Solo and Mute controls.
+
+Provide individual track volume controls.
+
+Maintain synchronization across all tracks.
+
+
+Music Settings
+
+
+Include adjustable BPM.
+
+Include time signature selection.
+
+Include an optional metronome.
+
+Include configurable count-in before recording.
+
+
+Dynamic Tracks
+
+
+Start with Soprano, Alto, and Tenor.
+
+Allow users to add Bass, Baritone, Lead Vocal, Harmony, and custom tracks.
+
+Support at least eight independent tracks.
+
+Allow track renaming and deletion.
+
+
+Project Management
+
+
+Allow users to create, rename, save, and reopen song projects.
+
+Persist audio recordings and project settings using IndexedDB.
+
+Ensure projects remain available after refreshing or reopening the application.
+
+
+Responsive PWA
+
+
+Build a mobile-first responsive interface.
+
+Support desktop, tablet, and mobile browsers.
+
+Implement PWA functionality so users can install the application on iOS and Android home screens.
+
+Include an appropriate web app manifest and service worker.
+
+Design mobile recording controls for touch interaction.
+Technical requirements
+
+
+Use React functional components and TypeScript.
+
+Use reusable components for individual audio tracks, waveform displays, recording controls, and project management.
+
+Use the Web Audio API for synchronized playback and audio mixing.
+
+Use MediaRecorder API for microphone recording.
+
+Use IndexedDB for persistent local audio storage.
+
+Request microphone permissions appropriately.
+
+Handle microphone permission denial and unsupported browser features gracefully.
+
+Ensure audio playback and recording work on supported mobile browsers.
+
+Avoid unnecessary external services and paid dependencies.
+Development approach
+Build the application in functional stages.
+First, implement the complete user interface using the supplied Stitch design.
+Second, implement audio recording and playback for individual tracks.
+Third, implement synchronized multitrack playback, solo, mute, and volume controls.
+Fourth, implement project persistence and track management.
+Finally, implement PWA installation and test responsiveness across desktop and mobile devices.
+Do not create decorative controls that do not work. Every visible button and control should have its intended functionality.
+Prioritize a simple, intuitive user experience over the complexity of a professional DAW. You can hotlink images from the html
