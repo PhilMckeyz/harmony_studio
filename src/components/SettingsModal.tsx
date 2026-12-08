@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StudioSettings } from '../types/studio';
+import { audioEngine } from '../audio/audioEngine';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -162,6 +163,53 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             </button>
           </label>
+
+          {/* Recording Latency Fine-Tune */}
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-col">
+                <span className="font-body text-title-md">Recording Sync Offset</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Auto hardware compensation: ~{audioEngine.getLastDetectedLatencyMs()} ms
+                </span>
+              </div>
+              <div className="flex items-center gap-gutter-xs shrink-0">
+                <span className="font-mono text-mono-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                  {settings.recordingSyncOffsetMs > 0
+                    ? `+${settings.recordingSyncOffsetMs} ms`
+                    : `${settings.recordingSyncOffsetMs} ms`}
+                </span>
+                {settings.recordingSyncOffsetMs !== 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ ...settings, recordingSyncOffsetMs: 0 })}
+                    className="px-gutter-xs py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-body text-label-sm text-light-primary dark:text-dark-primary cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="range"
+              min={-100}
+              max={150}
+              step={5}
+              value={settings.recordingSyncOffsetMs}
+              onChange={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  recordingSyncOffsetMs: Number(e.target.value),
+                })
+              }
+              aria-label="Recording sync offset in milliseconds"
+              className="w-full h-1.5 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest accent-light-primary cursor-pointer"
+            />
+            <div className="flex justify-between font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span>Earlier (-100 ms)</span>
+              <span>Later (+150 ms)</span>
+            </div>
+          </div>
 
           <hr className="border-light-outline-variant dark:border-dark-outline-variant" />
 

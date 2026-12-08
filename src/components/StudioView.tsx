@@ -70,9 +70,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const rafRef = useRef<number | null>(null);
-  const recStartWallRef = useRef<number>(0);
   const lastPeakSampleRef = useRef<number>(0);
-  const countInCancelledRef = useRef<boolean>(false);
+  const recCancelledRef = useRef<boolean>(false);
+  const recSessionRef = useRef<{
+    countInStartCtxTime: number;
+    recordingStartCtxTime: number;
+    totalCountInBeats: number;
+    beatDurationSec: number;
+  } | null>(null);
 
   // Sync drafts when switching projects
   useEffect(() => {
@@ -83,8 +88,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
     setRecordingTrackId(null);
     setRecordingPhase('idle');
     setErrorMessage(null);
-    audioEngine.stopPlayback(true);
-    audioEngine.cancelCountIn();
+    recSessionRef.current = null;
+    audioEngine.cancelRecordingSession();
   }, [project.id]);
 
   // Keep bpmDraft aligned when changed via buttons
@@ -96,24 +101,23 @@ export const StudioView: React.FC<StudioViewProps> = ({
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      audioEngine.stopPlayback(true);
-      audioEngine.cancelCountIn();
+      audioEngine.cancelRecordingSession();
     };
   }, []);
 
   // Live mix updates while playing or recording overdub
   useEffect(() => {
-    if (isPlaying || recordingPhase === 'recording') {
+    if (isPlaying || recordingPhase === 'recording' || recordingPhase === 'count-in') {
       audioEngine.updateMix(
         project.tracks,
         masterVolume,
-        recordingPhase === 'recording' ? recordingTrackId ?? undefined : undefined,
+        recordingTrackId ?? undefined,
       );
     }
   }, [project.tracks, masterVolume, isPlaying, recordingPhase, recordingTrackId]);
 
   useEffect(() => {
-    if (isPlaying || recordingPhase === 'recording') {
+    if (isPlaying || recordingPhase === 'recording' || recordingPhase === 'count-in') {
       audioEngine.updateMetronome({
         enabled: project.metronomeEnabled,
         bpm: project.bpm,
@@ -186,22 +190,41 @@ export const StudioView: React.FC<StudioViewProps> = ({
     };
   }, [isPlaying, maxTrackDuration]);
 
-  // Animation loop for live recording mic level & waveform
+  // Animation loop locked to AudioContext clock for count-in & live recording waveform
   useEffect(() => {
-    if (recordingPhase !== 'recording') return;
+    if (recordingPhase === 'idle') return;
 
     const tickRec = () => {
-      const now = performance.now();
-      const elapsed = (now - recStartWallRef.current) / 1000;
-      setRecordingElapsedSec(elapsed);
+      const session = recSessionRef.current;
+      if (!session) return;
 
-      const level = audioEngine.sampleMicLevel();
-      setMicLevel(level);
+      const ctxNow = audioEngine.getContextCurrentTime();
+      if (ctxNow < session.recordingStartCtxTime) {
+        const beatNum = Math.min(
+          session.totalCountInBeats,
+          Math.max(1, Math.floor((ctxNow - session.countInStartCtxTime) / session.beatDurationSec) + 1),
+        );
+        setCountInInfo((prev) =>
+          prev.beat === beatNum && prev.total === session.totalCountInBeats
+            ? prev
+            : { beat: beatNum, total: session.totalCountInBeats },
+        );
+        setMicLevel(audioEngine.sampleMicLevel());
+      } else {
+        setRecordingPhase((prev) => (prev === 'count-in' ? 'recording' : prev));
+        const elapsed = audioEngine.getRecordingElapsedSec();
+        setRecordingElapsedSec(elapsed);
 
-      if (now - lastPeakSampleRef.current >= 95) {
-        lastPeakSampleRef.current = now;
-        setLivePeaks((prev) => [...prev.slice(-110), Math.max(0.08, level)]);
+        const level = audioEngine.sampleMicLevel();
+        setMicLevel(level);
+
+        const perfNow = performance.now();
+        if (perfNow - lastPeakSampleRef.current >= 95) {
+          lastPeakSampleRef.current = perfNow;
+          setLivePeaks((prev) => [...prev.slice(-110), Math.max(0.08, level)]);
+        }
       }
+
       rafRef.current = requestAnimationFrame(tickRec);
     };
     rafRef.current = requestAnimationFrame(tickRec);
@@ -280,61 +303,43 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const handleStartRecording = async (trackId: string) => {
     if (recordingPhase !== 'idle' || isPlaying) return;
     setErrorMessage(null);
-    countInCancelledRef.current = false;
+    recCancelledRef.current = false;
 
     try {
-      await audioEngine.ensureContext();
-      const stream = await audioEngine.requestMicrophone(
-        settings.echoCancellation,
-        settings.noiseSuppression,
-      );
+      const session = await audioEngine.startSynchronizedRecording({
+        tracks: project.tracks,
+        excludedTrackId: trackId,
+        masterVolume,
+        bpm: project.bpm,
+        timeSignature: project.timeSignature,
+        metronomeEnabled: project.metronomeEnabled,
+        countInBars: project.countInBars,
+        echoCancellation: settings.echoCancellation,
+        noiseSuppression: settings.noiseSuppression,
+        manualSyncOffsetMs: settings.recordingSyncOffsetMs,
+      });
 
-      if (countInCancelledRef.current) {
-        audioEngine.cleanupMic();
+      if (recCancelledRef.current) {
+        audioEngine.cancelRecordingSession();
         return;
       }
 
+      recSessionRef.current = session;
+      lastPeakSampleRef.current = performance.now();
       setRecordingTrackId(trackId);
       setRecordingElapsedSec(0);
       setLivePeaks([]);
       setMicLevel(0);
 
-      if (project.countInBars > 0) {
+      if (session.totalCountInBeats > 0) {
+        setCountInInfo({ beat: 1, total: session.totalCountInBeats });
         setRecordingPhase('count-in');
-        await audioEngine.runCountIn(
-          project.countInBars,
-          project.bpm,
-          project.timeSignature,
-          (beat, total) => setCountInInfo({ beat, total }),
-        );
+      } else {
+        setRecordingPhase('recording');
       }
-
-      if (countInCancelledRef.current) {
-        setRecordingPhase('idle');
-        setRecordingTrackId(null);
-        return;
-      }
-
-      await audioEngine.startRecordingCapture(stream);
-      recStartWallRef.current = performance.now();
-      lastPeakSampleRef.current = performance.now();
-      setRecordingPhase('recording');
-
-      // Start backing tracks in sync (overdubbing) excluding the track currently being recorded
-      await audioEngine.startPlayback(
-        project.tracks,
-        0,
-        masterVolume,
-        {
-          enabled: project.metronomeEnabled,
-          bpm: project.bpm,
-          timeSignature: project.timeSignature,
-        },
-        trackId,
-      );
     } catch (err) {
-      audioEngine.cancelCountIn();
-      audioEngine.stopPlayback(true);
+      audioEngine.cancelRecordingSession();
+      recSessionRef.current = null;
       setRecordingPhase('idle');
       setRecordingTrackId(null);
       setErrorMessage(err instanceof Error ? err.message : 'Unable to start recording.');
@@ -345,15 +350,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
     if (recordingPhase === 'idle' || !recordingTrackId) return;
 
     if (recordingPhase === 'count-in') {
-      countInCancelledRef.current = true;
-      audioEngine.cancelCountIn();
+      recCancelledRef.current = true;
+      recSessionRef.current = null;
+      audioEngine.cancelRecordingSession();
       setRecordingPhase('idle');
       setRecordingTrackId(null);
+      setRecordingElapsedSec(0);
+      setLivePeaks([]);
+      setMicLevel(0);
       return;
     }
 
     const targetTrackId = recordingTrackId;
-    audioEngine.stopPlayback(true);
+    recSessionRef.current = null;
 
     try {
       const result = await audioEngine.stopRecordingCapture();

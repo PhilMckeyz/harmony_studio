@@ -362,6 +362,11 @@ export function loadSettings(): StudioSettings {
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         echoCancellation: parsed.echoCancellation ?? true,
         noiseSuppression: parsed.noiseSuppression ?? true,
+        recordingSyncOffsetMs:
+          typeof parsed.recordingSyncOffsetMs === 'number' &&
+          Number.isFinite(parsed.recordingSyncOffsetMs)
+            ? Math.max(-100, Math.min(150, parsed.recordingSyncOffsetMs))
+            : 0,
       };
     }
   } catch {
@@ -371,6 +376,7 @@ export function loadSettings(): StudioSettings {
     theme: 'light',
     echoCancellation: true,
     noiseSuppression: true,
+    recordingSyncOffsetMs: 0,
   };
 }
 

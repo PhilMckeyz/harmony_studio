@@ -1,6 +1,9 @@
 import { TimeSignature, Track } from '../types/studio';
 import { getTrackBlob } from '../db/studioDb';
-import { encodeWavFromFloat32, extractPeaksFromAudioBuffer } from './demoAudio';
+import {
+  encodeWavFromFloat32,
+  extractPeaksFromSamples,
+} from './demoAudio';
 import { getBeatsPerBar } from '../utils/format';
 
 interface CachedBuffer {
@@ -26,9 +29,37 @@ export interface RecordedTakeResult {
   waveformPeaks: number[];
 }
 
+export interface RecordingSessionConfig {
+  tracks: Track[];
+  excludedTrackId: string;
+  masterVolume: number;
+  bpm: number;
+  timeSignature: TimeSignature;
+  metronomeEnabled: boolean;
+  countInBars: number;
+  echoCancellation: boolean;
+  noiseSuppression: boolean;
+  manualSyncOffsetMs: number;
+}
+
+const WORKLET_PROCESSOR_CODE = `
+class HarmonyPcmCaptureProcessor extends AudioWorkletProcessor {
+  process(inputs) {
+    const input = inputs[0];
+    if (input && input[0] && input[0].length > 0) {
+      const copy = new Float32Array(input[0]);
+      this.port.postMessage({ samples: copy, blockStartTime: currentTime }, [copy.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor('harmony-pcm-capture', HarmonyPcmCaptureProcessor);
+`;
+
 class HarmonyAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private workletLoaded = false;
   private bufferCache = new Map<string, CachedBuffer>();
   private activeNodes: ActiveTrackNode[] = [];
 
@@ -46,13 +77,20 @@ class HarmonyAudioEngine {
     timeSignature: '4/4',
   };
 
-  // Recording state
+  // Sample-accurate recording state
   private mediaStream: MediaStream | null = null;
-  private mediaRecorder: MediaRecorder | null = null;
-  private recordedChunks: Blob[] = [];
   private micSource: MediaStreamAudioSourceNode | null = null;
   private analyser: AnalyserNode | null = null;
-  private countInTimer: number | null = null;
+  private captureNode: AudioNode | null = null;
+  private silentSinkGain: GainNode | null = null;
+  private scheduledCountInOscs: OscillatorNode[] = [];
+
+  private recordingStartCtxTime = 0;
+  private captureFromCtxTime = 0;
+  private capturedChunks: Float32Array[] = [];
+  private capturedSampleCount = 0;
+  private hasStartedCapturing = false;
+  private lastDetectedLatencyMs = 45;
 
   public async ensureContext(): Promise<AudioContext> {
     if (!this.ctx) {
@@ -66,11 +104,24 @@ class HarmonyAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.9;
       this.masterGain.connect(this.ctx.destination);
+      this.workletLoaded = false;
     }
     if (this.ctx.state === 'suspended') {
       await this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  public getLastDetectedLatencyMs(): number {
+    if (this.ctx) {
+      const ctxOut = (this.ctx as unknown as { outputLatency?: number }).outputLatency;
+      const outSec =
+        typeof ctxOut === 'number' && ctxOut > 0
+          ? ctxOut
+          : Math.max(0.025, this.ctx.baseLatency || 0.025);
+      return Math.round((outSec + 0.02) * 1000);
+    }
+    return this.lastDetectedLatencyMs;
   }
 
   public invalidateTrackCache(trackId: string): void {
@@ -101,31 +152,40 @@ class HarmonyAudioEngine {
     return Math.max(0, Math.min(1, track.volume / 100));
   }
 
-  public async startPlayback(
+  private async preloadPlayableBuffers(
     tracks: Track[],
-    offsetSec: number,
-    masterVolume: number,
-    metronome: MetronomeOptions,
     excludedTrackId?: string,
-  ): Promise<number> {
-    const ctx = await this.ensureContext();
-    this.stopPlaybackSourcesOnly();
-    this.stopMetronome();
-
-    if (this.masterGain) {
-      this.masterGain.gain.setValueAtTime(Math.max(0, Math.min(1, masterVolume / 100)), ctx.currentTime);
-    }
-
+  ): Promise<{ track: Track; buffer: AudioBuffer | null }[]> {
     const playableTracks = tracks.filter((t) => t.hasAudio && t.id !== excludedTrackId);
-    const loadedBuffers = await Promise.all(
+    return Promise.all(
       playableTracks.map(async (t) => ({
         track: t,
         buffer: await this.loadTrackBuffer(t),
       })),
     );
+  }
+
+  private scheduleLoadedPlaybackAt(
+    ctx: AudioContext,
+    loadedBuffers: { track: Track; buffer: AudioBuffer | null }[],
+    tracks: Track[],
+    startTime: number,
+    offsetSec: number,
+    masterVolume: number,
+    metronome: MetronomeOptions,
+    excludedTrackId?: string,
+  ): number {
+    this.stopPlaybackSourcesOnly();
+    this.stopMetronome();
+
+    if (this.masterGain) {
+      this.masterGain.gain.setValueAtTime(
+        Math.max(0, Math.min(1, masterVolume / 100)),
+        ctx.currentTime,
+      );
+    }
 
     const anySolo = tracks.some((t) => t.solo && t.id !== excludedTrackId);
-    const startTime = ctx.currentTime + 0.04;
     const clampedOffset = Math.max(0, offsetSec);
 
     let maxDuration = 0;
@@ -158,6 +218,28 @@ class HarmonyAudioEngine {
     return maxDuration;
   }
 
+  public async startPlayback(
+    tracks: Track[],
+    offsetSec: number,
+    masterVolume: number,
+    metronome: MetronomeOptions,
+    excludedTrackId?: string,
+  ): Promise<number> {
+    const ctx = await this.ensureContext();
+    const loadedBuffers = await this.preloadPlayableBuffers(tracks, excludedTrackId);
+    const startTime = ctx.currentTime + 0.04;
+    return this.scheduleLoadedPlaybackAt(
+      ctx,
+      loadedBuffers,
+      tracks,
+      startTime,
+      offsetSec,
+      masterVolume,
+      metronome,
+      excludedTrackId,
+    );
+  }
+
   public updateMix(tracks: Track[], masterVolume: number, excludedTrackId?: string): void {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
@@ -179,13 +261,18 @@ class HarmonyAudioEngine {
 
     if (metronome.enabled && !wasEnabled && this.ctx) {
       const elapsed = Math.max(0, this.getCurrentPositionSec());
-      this.startMetronomeFrom(this.ctx.currentTime + 0.02, elapsed);
+      this.startMetronomeFrom(Math.max(this.playbackStartCtxTime, this.ctx.currentTime + 0.02), elapsed);
     } else if (!metronome.enabled && wasEnabled) {
       this.stopMetronome();
     }
   }
 
-  private scheduleClick(time: number, isAccent: boolean, isSecondaryAccent = false): void {
+  private scheduleClick(
+    time: number,
+    isAccent: boolean,
+    isSecondaryAccent = false,
+    trackOsc?: OscillatorNode[],
+  ): void {
     if (!this.ctx) return;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -201,6 +288,9 @@ class HarmonyAudioEngine {
     gain.connect(this.ctx.destination);
     osc.start(time);
     osc.stop(time + 0.055);
+    if (trackOsc) {
+      trackOsc.push(osc);
+    }
   }
 
   private startMetronomeFrom(startCtxTime: number, offsetSec: number): void {
@@ -213,20 +303,25 @@ class HarmonyAudioEngine {
     this.nextClickCtxTime =
       remainder > 0.005 ? startCtxTime + (beatDur - remainder) : startCtxTime;
 
-    this.metronomeTimer = window.setInterval(() => {
+    const tickScheduler = () => {
       if (!this.ctx || !this.metronomeOpts.enabled) return;
       const beatsPerBar = getBeatsPerBar(this.metronomeOpts.timeSignature);
       const curBeatDur = 60 / Math.max(30, Math.min(240, this.metronomeOpts.bpm || 120));
 
-      while (this.nextClickCtxTime < this.ctx.currentTime + 0.12) {
-        const beatInBar = this.currentBeatIndex % beatsPerBar;
-        const isAccent = beatInBar === 0;
-        const isSecondary = this.metronomeOpts.timeSignature === '6/8' && beatInBar === 3;
-        this.scheduleClick(this.nextClickCtxTime, isAccent, isSecondary);
+      while (this.nextClickCtxTime < this.ctx.currentTime + 0.15) {
+        if (this.nextClickCtxTime >= this.ctx.currentTime - 0.01) {
+          const beatInBar = this.currentBeatIndex % beatsPerBar;
+          const isAccent = beatInBar === 0;
+          const isSecondary = this.metronomeOpts.timeSignature === '6/8' && beatInBar === 3;
+          this.scheduleClick(this.nextClickCtxTime, isAccent, isSecondary);
+        }
         this.nextClickCtxTime += curBeatDur;
         this.currentBeatIndex += 1;
       }
-    }, 25);
+    };
+
+    tickScheduler();
+    this.metronomeTimer = window.setInterval(tickScheduler, 25);
   }
 
   private stopMetronome(): void {
@@ -271,12 +366,12 @@ class HarmonyAudioEngine {
     this.playbackOffsetSec = Math.max(0, offsetSec);
   }
 
-  public async requestMicrophone(echoCancellation = true, noiseSuppression = true): Promise<MediaStream> {
+  private async requestMicrophone(
+    echoCancellation: boolean,
+    noiseSuppression: boolean,
+  ): Promise<MediaStream> {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error('Microphone recording is not supported in this browser.');
-    }
-    if (typeof MediaRecorder === 'undefined') {
-      throw new Error('MediaRecorder API is not supported in this browser.');
     }
 
     try {
@@ -292,7 +387,9 @@ class HarmonyAudioEngine {
     } catch (err) {
       const domErr = err as DOMException;
       if (domErr?.name === 'NotAllowedError' || domErr?.name === 'PermissionDeniedError') {
-        throw new Error('Microphone permission was denied. Please allow microphone access in your browser settings and try again.');
+        throw new Error(
+          'Microphone permission was denied. Please allow microphone access in your browser settings and try again.',
+        );
       }
       if (domErr?.name === 'NotFoundError' || domErr?.name === 'DevicesNotFoundError') {
         throw new Error('No microphone was found on this device. Connect a microphone and try again.');
@@ -301,83 +398,206 @@ class HarmonyAudioEngine {
     }
   }
 
-  public async runCountIn(
-    bars: number,
-    bpm: number,
-    timeSignature: TimeSignature,
-    onBeat: (beatNumber: number, totalBeats: number) => void,
-  ): Promise<boolean> {
-    if (bars <= 0) return true;
-    const ctx = await this.ensureContext();
-    const beatsPerBar = getBeatsPerBar(timeSignature);
-    const totalBeats = bars * beatsPerBar;
-    const beatMs = (60 / Math.max(30, Math.min(240, bpm || 120))) * 1000;
-
-    return new Promise<boolean>((resolve) => {
-      let beat = 0;
-      const tick = () => {
-        if (beat >= totalBeats) {
-          this.countInTimer = null;
-          resolve(true);
-          return;
-        }
-        const beatInBar = beat % beatsPerBar;
-        const isAccent = beatInBar === 0;
-        const isSecondary = timeSignature === '6/8' && beatInBar === 3;
-        this.scheduleClick(ctx.currentTime + 0.01, isAccent, isSecondary);
-        onBeat(beat + 1, totalBeats);
-        beat += 1;
-        this.countInTimer = window.setTimeout(tick, beatMs);
-      };
-      tick();
-    });
-  }
-
-  public cancelCountIn(): void {
-    if (this.countInTimer !== null) {
-      window.clearTimeout(this.countInTimer);
-      this.countInTimer = null;
-    }
-    this.cleanupMic();
-  }
-
-  private pickSupportedMimeType(): string {
-    const candidates = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/mp4;codecs=mp4a.40.2',
-      'audio/mp4',
-      'audio/ogg;codecs=opus',
-    ];
-    for (const mime of candidates) {
-      if (MediaRecorder.isTypeSupported(mime)) {
-        return mime;
-      }
-    }
-    return '';
-  }
-
-  public async startRecordingCapture(stream: MediaStream): Promise<void> {
-    const ctx = await this.ensureContext();
-    this.recordedChunks = [];
+  private async attachCapturePipeline(ctx: AudioContext, stream: MediaStream): Promise<void> {
+    this.capturedChunks = [];
+    this.capturedSampleCount = 0;
+    this.hasStartedCapturing = false;
 
     this.micSource = ctx.createMediaStreamSource(stream);
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 256;
     this.micSource.connect(this.analyser);
 
-    const mimeType = this.pickSupportedMimeType();
-    this.mediaRecorder = mimeType
-      ? new MediaRecorder(stream, { mimeType })
-      : new MediaRecorder(stream);
+    // Silent sink keeps AudioWorkletNode / ScriptProcessorNode pulling audio frames without feedback
+    this.silentSinkGain = ctx.createGain();
+    this.silentSinkGain.gain.value = 0;
+    this.silentSinkGain.connect(ctx.destination);
 
-    this.mediaRecorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) {
-        this.recordedChunks.push(ev.data);
+    const handleBlock = (samples: Float32Array, blockStartTime: number) => {
+      const sampleRate = ctx.sampleRate;
+      const blockDuration = samples.length / sampleRate;
+      const blockEndTime = blockStartTime + blockDuration;
+
+      if (blockEndTime <= this.captureFromCtxTime) {
+        return;
       }
+
+      if (!this.hasStartedCapturing) {
+        this.hasStartedCapturing = true;
+        if (blockStartTime < this.captureFromCtxTime) {
+          const skipSamples = Math.min(
+            samples.length,
+            Math.max(0, Math.round((this.captureFromCtxTime - blockStartTime) * sampleRate)),
+          );
+          const sliced = samples.slice(skipSamples);
+          if (sliced.length > 0) {
+            this.capturedChunks.push(sliced);
+            this.capturedSampleCount += sliced.length;
+          }
+          return;
+        }
+        // If first kept block starts slightly after captureFromCtxTime, pad exact zero offset
+        const gapSamples = Math.round((blockStartTime - this.captureFromCtxTime) * sampleRate);
+        if (gapSamples > 0 && gapSamples < sampleRate) {
+          const pad = new Float32Array(gapSamples);
+          this.capturedChunks.push(pad);
+          this.capturedSampleCount += pad.length;
+        }
+      }
+
+      this.capturedChunks.push(samples);
+      this.capturedSampleCount += samples.length;
     };
 
-    this.mediaRecorder.start(100);
+    if (typeof AudioWorkletNode !== 'undefined' && ctx.audioWorklet) {
+      try {
+        if (!this.workletLoaded) {
+          const blob = new Blob([WORKLET_PROCESSOR_CODE], { type: 'application/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          try {
+            await ctx.audioWorklet.addModule(blobUrl);
+            this.workletLoaded = true;
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
+        }
+        const workletNode = new AudioWorkletNode(ctx, 'harmony-pcm-capture', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          channelCount: 1,
+        });
+        workletNode.port.onmessage = (ev: MessageEvent<{ samples: Float32Array; blockStartTime: number }>) => {
+          if (ev.data?.samples) {
+            handleBlock(ev.data.samples, ev.data.blockStartTime);
+          }
+        };
+        this.micSource.connect(workletNode);
+        workletNode.connect(this.silentSinkGain);
+        this.captureNode = workletNode;
+        return;
+      } catch {
+        // Fall through to ScriptProcessorNode fallback
+      }
+    }
+
+    // Fallback for browsers without AudioWorklet support
+    const processor = ctx.createScriptProcessor(2048, 1, 1);
+    processor.onaudioprocess = (ev: AudioProcessingEvent) => {
+      const ch0 = ev.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(ch0);
+      const blockStartTime = ctx.currentTime - copy.length / ctx.sampleRate;
+      handleBlock(copy, blockStartTime);
+    };
+    this.micSource.connect(processor);
+    processor.connect(this.silentSinkGain);
+    this.captureNode = processor;
+  }
+
+  public async startSynchronizedRecording(config: RecordingSessionConfig): Promise<{
+    countInStartCtxTime: number;
+    recordingStartCtxTime: number;
+    totalCountInBeats: number;
+    beatDurationSec: number;
+  }> {
+    const ctx = await this.ensureContext();
+    const stream = await this.requestMicrophone(config.echoCancellation, config.noiseSuppression);
+
+    // Preload & decode all backing buffers BEFORE scheduling the clock so there is zero async jitter
+    const loadedBuffers = await this.preloadPlayableBuffers(config.tracks, config.excludedTrackId);
+
+    // Compute exact hardware round-trip latency compensation
+    const ctxOut = (ctx as unknown as { outputLatency?: number }).outputLatency;
+    const outputLatencySec =
+      typeof ctxOut === 'number' && ctxOut > 0
+        ? ctxOut
+        : Math.max(0.025, ctx.baseLatency || 0.025);
+
+    const trackSettings = stream.getAudioTracks()[0]?.getSettings?.() as
+      | { latency?: number }
+      | undefined;
+    const inputLatencySec =
+      typeof trackSettings?.latency === 'number' && trackSettings.latency > 0
+        ? trackSettings.latency
+        : 0.02;
+
+    const autoRoundTripSec = outputLatencySec + inputLatencySec;
+    this.lastDetectedLatencyMs = Math.round(autoRoundTripSec * 1000);
+    const totalLatencyCompensationSec = Math.max(
+      0,
+      autoRoundTripSec + config.manualSyncOffsetMs / 1000,
+    );
+
+    const beatsPerBar = getBeatsPerBar(config.timeSignature);
+    const beatDurationSec = 60 / Math.max(30, Math.min(240, config.bpm || 120));
+    const totalCountInBeats = Math.max(0, config.countInBars) * beatsPerBar;
+
+    const countInStartCtxTime = ctx.currentTime + 0.08;
+    const recordingStartCtxTime =
+      totalCountInBeats > 0
+        ? countInStartCtxTime + totalCountInBeats * beatDurationSec
+        : ctx.currentTime + 0.12;
+
+    this.recordingStartCtxTime = recordingStartCtxTime;
+    this.captureFromCtxTime = recordingStartCtxTime + totalLatencyCompensationSec;
+
+    // Attach mic capture node before recordingStartCtxTime arrives
+    await this.attachCapturePipeline(ctx, stream);
+
+    // Schedule count-in clicks on the exact same Web Audio clock
+    this.scheduledCountInOscs = [];
+    for (let i = 0; i < totalCountInBeats; i++) {
+      const clickTime = countInStartCtxTime + i * beatDurationSec;
+      const beatInBar = i % beatsPerBar;
+      const isAccent = beatInBar === 0;
+      const isSecondary = config.timeSignature === '6/8' && beatInBar === 3;
+      this.scheduleClick(clickTime, isAccent, isSecondary, this.scheduledCountInOscs);
+    }
+
+    // Schedule backing tracks and playback metronome at the EXACT downbeat (recordingStartCtxTime)
+    this.scheduleLoadedPlaybackAt(
+      ctx,
+      loadedBuffers,
+      config.tracks,
+      recordingStartCtxTime,
+      0,
+      config.masterVolume,
+      {
+        enabled: config.metronomeEnabled,
+        bpm: config.bpm,
+        timeSignature: config.timeSignature,
+      },
+      config.excludedTrackId,
+    );
+
+    return {
+      countInStartCtxTime,
+      recordingStartCtxTime,
+      totalCountInBeats,
+      beatDurationSec,
+    };
+  }
+
+  public getContextCurrentTime(): number {
+    return this.ctx?.currentTime ?? 0;
+  }
+
+  public getRecordingElapsedSec(): number {
+    if (!this.ctx) return 0;
+    return Math.max(0, this.ctx.currentTime - this.recordingStartCtxTime);
+  }
+
+  public cancelRecordingSession(): void {
+    for (const osc of this.scheduledCountInOscs) {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // already stopped
+      }
+    }
+    this.scheduledCountInOscs = [];
+    this.stopPlayback(true);
+    this.cleanupMic();
   }
 
   public sampleMicLevel(): number {
@@ -394,34 +614,41 @@ class HarmonyAudioEngine {
   }
 
   public async stopRecordingCapture(): Promise<RecordedTakeResult> {
-    const recorder = this.mediaRecorder;
-    if (!recorder || recorder.state === 'inactive') {
-      this.cleanupMic();
-      throw new Error('No active recording session.');
-    }
+    const ctx = await this.ensureContext();
+    const stopCtxTime = ctx.currentTime;
+    this.stopPlayback(true);
 
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      recorder.onstop = () => {
-        const mime = recorder.mimeType || 'audio/webm';
-        const finalBlob = new Blob(this.recordedChunks, { type: mime });
-        resolve(finalBlob);
-      };
-      recorder.onerror = () => {
-        reject(new Error('Recording failed during capture.'));
-      };
-      recorder.stop();
-    });
+    // Wait briefly for the final 128-sample AudioWorklet quantum message to flush
+    await new Promise((resolve) => window.setTimeout(resolve, 45));
+
+    const sampleRate = ctx.sampleRate;
+    const totalSamples = this.capturedSampleCount;
+    const chunks = this.capturedChunks;
+    const expectedSamples = Math.max(
+      Math.round(0.1 * sampleRate),
+      Math.round((stopCtxTime - this.recordingStartCtxTime) * sampleRate),
+    );
 
     this.cleanupMic();
 
-    const ctx = await this.ensureContext();
-    const arrayBuffer = await blob.arrayBuffer();
-    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
-    const peaks = extractPeaksFromAudioBuffer(decoded, 88);
+    const finalLength =
+      totalSamples > 0 ? Math.min(totalSamples, expectedSamples) : Math.round(0.1 * sampleRate);
+    const merged = new Float32Array(finalLength);
+
+    let writeOffset = 0;
+    for (const chunk of chunks) {
+      if (writeOffset >= finalLength) break;
+      const take = Math.min(chunk.length, finalLength - writeOffset);
+      merged.set(chunk.subarray(0, take), writeOffset);
+      writeOffset += take;
+    }
+
+    const blob = encodeWavFromFloat32(merged, sampleRate);
+    const peaks = extractPeaksFromSamples(merged, 88);
 
     return {
       blob,
-      duration: decoded.duration,
+      duration: merged.length / sampleRate,
       waveformPeaks: peaks,
     };
   }
@@ -430,19 +657,30 @@ class HarmonyAudioEngine {
     try {
       this.micSource?.disconnect();
       this.analyser?.disconnect();
+      this.captureNode?.disconnect();
+      this.silentSinkGain?.disconnect();
     } catch {
       // ignore
     }
+    if (this.captureNode && 'port' in this.captureNode) {
+      (this.captureNode as AudioWorkletNode).port.onmessage = null;
+    }
+    if (this.captureNode && 'onaudioprocess' in this.captureNode) {
+      (this.captureNode as ScriptProcessorNode).onaudioprocess = null;
+    }
     this.micSource = null;
     this.analyser = null;
+    this.captureNode = null;
+    this.silentSinkGain = null;
     if (this.mediaStream) {
       for (const track of this.mediaStream.getTracks()) {
         track.stop();
       }
       this.mediaStream = null;
     }
-    this.mediaRecorder = null;
-    this.recordedChunks = [];
+    this.capturedChunks = [];
+    this.capturedSampleCount = 0;
+    this.hasStartedCapturing = false;
   }
 
   public async exportProjectMixWav(tracks: Track[], masterVolume: number): Promise<Blob> {

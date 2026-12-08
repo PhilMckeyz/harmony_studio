@@ -38,6 +38,7 @@ export interface StudioSettings {
   theme: 'light' | 'dark';
   echoCancellation: boolean;
   noiseSuppression: boolean;
+  recordingSyncOffsetMs: number; // manual fine-tune in ms (-100 to +150) on top of auto-detected hardware latency
 }
 
 export interface TrackColorStyle {
